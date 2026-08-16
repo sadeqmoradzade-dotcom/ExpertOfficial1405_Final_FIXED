@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دستیار کارشناس رسمی دادگستری</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f4f6f8;color:#17202a}
+.app{max-width:1100px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.brand h1{font-size:22px;margin:0 0 5px}.brand small{color:#68727d}
+.nav{display:flex;gap:10px;flex-wrap:wrap}.nav button,.btn{border:0;border-radius:12px;padding:11px 16px;background:#fff;cursor:pointer;font-weight:bold}
+.nav button.active,.primary{background:#17324d;color:#fff}.card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 5px 20px #0000000b;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+label{display:block;font-weight:bold;font-size:13px;margin-bottom:6px}select,input,textarea{width:100%;padding:12px;border:1px solid #d7dde3;border-radius:11px;background:#fff;font:inherit}
+textarea{min-height:100px}.section-title{font-size:18px;font-weight:bold;margin:0 0 15px}.muted{color:#6b7680;font-size:13px}.result{background:#eef5fb;border-radius:15px;padding:18px}.money{font-size:28px;font-weight:bold;margin:8px 0}.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e8edf1}.pill{display:inline-block;padding:5px 9px;border-radius:999px;background:#eef1f4;font-size:12px;margin:2px}.case{cursor:pointer}.case:hover{box-shadow:0 8px 28px #00000014}.hidden{display:none}.warning{background:#fff7df;padding:12px;border-radius:12px;color:#795b00;margin-top:12px}.success{background:#edf8ef;padding:12px;border-radius:12px;color:#286b34;margin-top:12px}
+@media(max-width:700px){.grid,.grid3{grid-template-columns:1fr}.app{padding:12px}.top{align-items:flex-start;gap:12px;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="brand"><h1>⚖️ دستیار کارشناس رسمی</h1><small>تعرفه دستمزد کارشناسی ۱۴۰۵ — نسخه بازبینی‌شده بر اساس متن پیوست</small></div>
+    <div class="nav">
+      <button id="navCalc" class="active" onclick="showPage('calc')">💰 محاسبه حق‌الزحمه</button>
+      <button id="navCases" onclick="showPage('cases')">📁 پرونده‌ها</button>
+    </div>
+  </div>
+
+  <section id="calcPage">
+    <div class="card">
+      <div class="section-title">محاسبه حق‌الزحمه</div>
+      <div class="grid">
+        <div>
+          <label>گروه</label>
+          <select id="group" onchange="loadRules()"></select>
+        </div>
+        <div>
+          <label>رشته / موضوع</label>
+          <select id="rule" onchange="renderInputs()"></select>
+        </div>
+      </div>
+      <div id="ruleInfo" class="muted" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">نوع کارشناسی</div>
+      <div class="grid3">
+        <div><label>تعداد کارشناسان</label><input id="experts" type="number" min="1" value="1" oninput="calculate()"></div>
+        <div><label>ترکیب هیأت</label><select id="teamType" onchange="calculate()"><option value="single">تک‌نفره</option><option value="same">هیأت هم‌رشته</option><option value="mixed">هیأت چندرشته‌ای</option></select></div>
+        <div><label>سهم این رشته در هیأت (%)</label><input id="share" type="number" min="1" max="100" value="100" oninput="calculate()"></div>
+      </div>
+      <div id="dynamicInputs" style="margin-top:16px"></div>
+      <button class="btn primary" onclick="calculate()">محاسبه</button>
+    </div>
+
+    <div class="card">
+      <div class="section-title">نتیجه</div>
+      <div id="result" class="result">اطلاعات را انتخاب کنید.</div>
+    </div>
+  </section>
+
+  <section id="casesPage" class="hidden">
+    <div class="card">
+      <div class="section-title">📁 پرونده‌ها</div>
+      <button class="btn primary" onclick="newCase()">+ پرونده جدید</button>
+    </div>
+    <div id="casesList"></div>
+  </section>
+
+  <section id="casePage" class="hidden">
+    <div class="card">
+      <button class="btn" onclick="showPage('cases')">← بازگشت</button>
+      <div class="section-title" id="caseTitle" style="margin-top:15px"></div>
+      <div class="grid">
+        <div><label>شماره پرونده</label><input id="cnum"></div>
+        <div><label>موضوع</label><input id="ctopic"></div>
+        <div><label>شعبه / مرجع</label><input id="cbranch"></div>
+        <div><label>مهلت نظریه</label><input id="cdeadline" type="date"></div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="pill">📅 مهلت‌ها و تقویم</div>
+        <div class="pill">📷 بازدید و مستندات</div>
+        <div class="pill">📄 اسکن اسناد</div>
+        <div class="pill">📝 نظریه کارشناسی</div>
+      </div>
+      <button class="btn primary" style="margin-top:15px" onclick="saveCase()">ذخیره پرونده</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const rules = [
+ {g:"مقررات عمومی",n:"ماده ۷ - تأمین دلیل",m:"۷",type:"fixed",amount:20000000,info:"حداقل ۲۰,۰۰۰,۰۰۰ ریال؛ مبلغ دقیق با توجه به کمیت و کیفیت توسط مقام ارجاع‌کننده تعیین می‌شود.",fields:[]},
+ {g:"مقررات عمومی",n:"ماده ۹ - موارد فاقد تعرفه مشخص",m:"۹",type:"range",min:20000000,max:100000000,info:"پیشنهاد کارشناس و موافقت مقام قضایی/کانون/مرکز.",fields:[["base","مبلغ پیشنهادی (ریال)","number"]]},
+ {g:"مقررات عمومی",n:"ماده ۶ - فوق‌العاده مأموریت داخل استان",m:"۶",type:"days",rate:7500000,info:"روزانه ۷,۵۰۰,۰۰۰ ریال؛ وسیله ایاب‌وذهاب، اقامت و غذا جداگانه بر عهده متقاضی است.",fields:[["days","تعداد روز مأموریت","number"]]},
+ {g:"مقررات عمومی",n:"ماده ۶ - فوق‌العاده مأموریت خارج استان",m:"۶",type:"days",rate:15000000,info:"روزانه ۱۵,۰۰۰,۰۰۰ ریال؛ وسیله ایاب‌وذهاب، اقامت و غذا جداگانه بر عهده متقاضی است.",fields:[["days","تعداد روز مأموریت","number"]]},
+
+ {g:"عمومی - ارزیابی",n:"ماده ۱۱ - ارزیابی کلیه رشته‌ها",m:"۱۱",type:"m11",info:"فرمول پلکانی ارزیابی؛ سقف عادی ۱,۳۵۰,۰۰۰,۰۰۰ و سقف یک کارشناس در یک موضوع ۳,۰۰۰,۰۰۰,۰۰۰ ریال.",fields:[["value","ارزش موضوع ارزیابی (ریال)","number"]]},
+ {g:"عمومی - اجاره‌بها",n:"ماده ۱۳ - تعیین اجاره‌بها",m:"۱۳",type:"m13",info:"برای هر واحد یا مجموعه مستقل؛ تا ۱۰۰ میلیون مقطوع ۲۰ میلیون؛ سپس طبق درصدهای متن ماده و سقف ۹۰۰ میلیون. اجور چندسال متوالی بر مبنای آخرین سال محاسبه می‌شود.",fields:[["rent","اجاره ماهانه (ریال)","number"]]},
+ {g:"عمومی",n:"ماده ۱۴ - تفسیر عکس هوایی و ماهواره‌ای",m:"۱۴",type:"m14",info:"مبلغ پایه ۲۰,۰۰۰,۰۰۰ ریال؛ هر سال گذشته ۱۰٪ و هر مورد متصل اضافی ۴۰٪.",fields:[["years","تعداد سال‌های گذشته","number"],["extra","تعداد موارد متصل اضافی","number"]]},
+ {g:"مهندسی آب و معادن",n:"ماده ۱۵ - اندازه‌گیری آب و حقابه",m:"۱۵",type:"m15",info:"تا ۵۰ لیتر/ثانیه مقطوع؛ مازاد تا ۱۰۰۰ با نرخ هر لیتر و بالاتر با نرخ جداگانه؛ سقف ۹۰ میلیون.",fields:[["flow","دبی آب (لیتر در ثانیه)","number"]]},
+ {g:"مهندسی آب و معادن",n:"ماده ۱۶ - کیفیت شیمیایی و آلودگی آب",m:"۱۶",type:"fixed",amount:20000000,info:"در هر مورد ۲۰,۰۰۰,۰۰۰ ریال.",fields:[]},
+ {g:"مهندسی آب و معادن",n:"ماده ۱۷ - سفره‌های سطحی و زیرزمینی",m:"۱۷",type:"fixed",amount:30000000,info:"مقطوعاً ۳۰,۰۰۰,۰۰۰ ریال.",fields:[]},
+ {g:"مهندسی آب و معادن",n:"ماده ۱۸ - ارزیابی قنوات، چاه‌ها و شبکه‌ها",m:"۱۸",type:"m11",info:"طبق ماده ۱۱؛ حقابه هر فرد و قدمت منابع آبی هرکدام ۲۰ میلیون ریال.",fields:[["value","ارزش موضوع ارزیابی (ریال)","number"]]},
+ {g:"مهندسی آب و معادن",n:"ماده ۱۹ - حفاری چاه و قنوات",m:"۱۹",type:"fixed",amount:30000000,info:"مقطوعاً ۳۰,۰۰۰,۰۰۰ ریال.",fields:[]},
+ {g:"مهندسی آب و معادن",n:"ماده ۲۰ - حریم رودخانه، کانال و انهار",m:"۲۰",type:"manual",min:20000000,info:"حداقل و حداکثر بسته به عرض بستر و طول مورد بررسی؛ برای موارد دقیق طبق متن ماده انتخاب می‌شود.",fields:[["base","مبلغ مورد توافق/تعیین‌شده (ریال)","number"]]},
+ {g:"مهندسی آب و معادن",n:"ماده ۲۱ - پساب و بار آلودگی",m:"۲۱",type:"fixed",amount:20000000,info:"مقطوعاً ۲۰,۰۰۰,۰۰۰ ریال.",fields:[]},
+ {g:"اموال منقول",n:"ماده ۲۳ - ارزیابی اموال منقول",m:"۲۳",type:"m11plus",plus:20,info:"طبق ماده ۱۱؛ رشته لوازم خانگی و اداری ۲۰٪ اضافه.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"امور پزشکی و غذایی",n:"ماده ۲۴ - کارشناسی پزشکی/دارویی/سم‌شناسی",m:"۲۴",type:"manual",min:20000000,max:90000000,info:"سایر موارد طبق ماده ۹؛ ارزیابی‌ها طبق ماده ۱۱.",fields:[["base","مبلغ تعیین‌شده (ریال)","number"]]},
+ {g:"امور مالی",n:"ماده ۲۵ - حسابرسی",m:"۲۵",type:"m11plus",plus:50,info:"بر اساس جمع ارقام حساب‌های مورد رسیدگی، ماده ۱۱ به‌اضافه ۵۰٪.",fields:[["value","جمع ارقام حساب‌های مورد رسیدگی (ریال)","number"]]},
+ {g:"امور مالی",n:"ماده ۲۶ - ارزش سهام/حسابرسی/قیمت تمام‌شده",m:"۲۶",type:"m11",info:"موارد مندرج ماده ۲۶ بر اساس ماده ۱۱.",fields:[["value","مبلغ مبنای محاسبه (ریال)","number"]]},
+ {g:"امور مالی",n:"ماده ۲۷ - امور بازرگانی",m:"۲۷",type:"m11",info:"ارزیابی طبق ماده ۱۱؛ سایر موارد ۲۰ تا ۱۰۰ میلیون.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"امور مالی",n:"ماده ۲۸ - نفقه، اجرت‌المثل، نحله و...",m:"۲۸",type:"m11",info:"هر مورد بر مبنای ماده ۱۱.",fields:[["value","مبلغ مبنا (ریال)","number"]]},
+ {g:"امور مالی",n:"ماده ۲۹ - سرمایه‌گذاری، بانک، بورس و بیمه",m:"۲۹",type:"m11",info:"ارزیابی‌ها طبق ماده ۱۱؛ سایر موارد طبق ماده ۹.",fields:[["value","ارزش موضوع ارزیابی (ریال)","number"]]},
+ {g:"امور مالی",n:"ماده ۳۰ - آمار",m:"۳۰",type:"range",min:20000000,max:60000000,info:"با درخواست کارشناس و توافق مقام ارجاع‌کننده.",fields:[["base","مبلغ تعیین‌شده (ریال)","number"]]},
+ {g:"وسایل نقلیه",n:"ماده ۳۱ - اصالت خودرو",m:"۳۱",type:"fixed",amount:20000000,info:"اگر صرفاً موضوع اصالت باشد ۲۰ میلیون؛ در ترکیب موضوعات تابع تبصره ماده است.",fields:[]},
+ {g:"وسایل نقلیه",n:"ماده ۳۱ - علت تصادف و مقصر",m:"۳۱",type:"fixed",amount:20000000,info:"۲۰,۰۰۰,۰۰۰ ریال.",fields:[]},
+ {g:"وسایل نقلیه",n:"ماده ۳۱ - تناژ و مدل",m:"۳۱",type:"fixed",amount:20000000,info:"۲۰,۰۰۰,۰۰۰ ریال.",fields:[]},
+ {g:"وسایل نقلیه",n:"ماده ۳۱ - ارزیابی/خسارت خودرو",m:"۳۱",type:"m11",info:"طبق تبصره ۲ ماده ۳۱، ارزیابی و تعیین خسارت طبق ماده ۱۱.",fields:[["value","ارزش/مبلغ مبنای ارزیابی (ریال)","number"]]},
+ {g:"وسایل نقلیه",n:"ماده ۳۲ - حمل‌ونقل و وسایل نقلیه آبی",m:"۳۲",type:"m11",info:"دعاوی حمل‌ونقل و تعیین ارزش وسایل نقلیه آبی طبق ماده ۱۱؛ تصادم دریایی قواعد خاص دارد.",fields:[["value","مبلغ مبنای مورد (ریال)","number"]]},
+ {g:"راه‌وساختمان و نقشه‌برداری",n:"ماده ۳۳ - ارزیابی اراضی غیرمزروعی و ابنیه",m:"۳۳",type:"m11",info:"ارزیابی‌ها طبق ماده ۱۱.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"راه‌وساختمان و نقشه‌برداری",n:"ماده ۳۴ - تطبیق نقشه با محل و بنا",m:"۳۴",type:"perSq",rate:30000,min:20000000,max:100000000,info:"۳۰,۰۰۰ ریال به ازای هر مترمربع؛ حداقل ۲۰ میلیون و حداکثر ۱۰۰ میلیون.",fields:[["area","مساحت زیربنا (مترمربع)","number"]]},
+ {g:"راه‌وساختمان و نقشه‌برداری",n:"ماده ۳۵ - تطبیق مشخصات قرارداد ساختمانی",m:"۳۵",type:"perSq",rate:30000,min:20000000,max:100000000,info:"۳۰,۰۰۰ ریال به ازای هر مترمربع؛ حداقل ۲۰ میلیون و حداکثر ۱۰۰ میلیون.",fields:[["area","مساحت زیربنا (مترمربع)","number"]]},
+ {g:"راه‌وساختمان و نقشه‌برداری",n:"ماده ۳۶ - طرح معماری کلی",m:"۳۶",type:"perSq",rate:25000,min:20000000,max:150000000,info:"۲۵,۰۰۰ ریال به ازای هر مترمربع؛ حداقل ۲۰ میلیون و حداکثر ۱۵۰ میلیون.",fields:[["area","مساحت زیربنا (مترمربع)","number"]]},
+ {g:"راه‌وساختمان و نقشه‌برداری",n:"ماده ۳۶ - طراحی/کنترل محاسبات سازه",m:"۳۶",type:"perSq",rate:30000,min:20000000,max:200000000,info:"۳۰,۰۰۰ ریال به ازای هر مترمربع؛ حداقل ۲۰ میلیون و حداکثر ۲۰۰ میلیون.",fields:[["area","مساحت زیربنا (مترمربع)","number"]]},
+ {g:"راه‌وساختمان و نقشه‌برداری",n:"ماده ۳۶ - گزارش فنی استحکام بنا",m:"۳۶",type:"perSq",rate:25000,min:20000000,max:150000000,info:"۲۵,۰۰۰ ریال به ازای هر مترمربع؛ حداقل ۲۰ میلیون و حداکثر ۱۵۰ میلیون.",fields:[["area","مساحت زیربنا (مترمربع)","number"]]},
+ {g:"راه‌وساختمان و نقشه‌برداری",n:"ماده ۳۷ - افراز و تفکیک املاک/تقسیم ترکه",m:"۳۷",type:"m11plus",plus:20,info:"ماده ۱۱ به‌اضافه ۲۰٪؛ هزینه نقشه جداگانه در صورت نیاز.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"راه‌وساختمان و نقشه‌برداری",n:"ماده ۳۸ - تشخیص زمین مسبوق به احیاء",m:"۳۸",type:"area38",info:"تا ۱۰۰۰ مترمربع ۲۰ میلیون؛ هر ۱۰۰۰ مترمربع مازاد ۳ میلیون.",fields:[["area","مساحت (مترمربع)","number"]]},
+ {g:"نقشه‌برداری و امور ثبتی",n:"ماده ۳۹ - پلاک ثبتی، گذربند مشخص",m:"۳۹",type:"area39a",info:"تا ۱۰۰۰ مترمربع ۲۰ میلیون؛ تا ۱۰ هکتار هر متر ۱۲۰۰؛ بالاتر هر متر ۸۰۰؛ سقف ۲۰۰ میلیون.",fields:[["area","مساحت (مترمربع)","number"]]},
+ {g:"نقشه‌برداری و امور ثبتی",n:"ماده ۳۹ - پلاک ثبتی، گذربند نامشخص",m:"۳۹",type:"area39b",info:"تا ۱۰۰۰ مترمربع ۳۰ میلیون؛ تا ۱۰ هکتار هر متر ۱۲۰۰؛ بالاتر هر متر ۸۰۰؛ سقف ۲۵۰ میلیون.",fields:[["area","مساحت (مترمربع)","number"]]},
+ {g:"نقشه‌برداری و امور ثبتی",n:"ماده ۴۰ - نقشه‌برداری اراضی و پروفیل",m:"۴۰",type:"area39b",info:"بر مبنای بند ۲ ماده ۳۹ و حداکثر ۲۵۰ میلیون.",fields:[["area","مساحت (مترمربع)","number"]]},
+ {g:"نقشه‌برداری و امور ثبتی",n:"ماده ۴۱ - مطالعه پرونده ثبتی و تعیین محل پلاک",m:"۴۱",type:"area41",info:"پلکانی بر اساس مساحت؛ سقف ۱۵۰ میلیون.",fields:[["area","مساحت (مترمربع)","number"]]},
+ {g:"نقشه‌برداری و امور ثبتی",n:"ماده ۴۲ - نقشه قنوات/انهار/رودخانه",m:"۴۲",type:"range",min:20000000,max:100000000,info:"حداقل ۲۰ میلیون و حداکثر طبق ماده ۹.",fields:[["base","مبلغ تعیین‌شده (ریال)","number"]]},
+ {g:"نقشه‌برداری و امور ثبتی",n:"ماده ۴۳ - حدود ثبتی و املاک مزروعی",m:"۴۳",type:"area43",info:"تا یک هکتار حداقل ۲۰ میلیون؛ هر هکتار مازاد ۲۰٪؛ سقف ۶۰ میلیون. جانمایی ۲۰ میلیون اضافه.",fields:[["area","مساحت (مترمربع)","number"],["layout","جانمایی روی نقشه/عکس هوایی؟","select"]]},
+ {g:"برنامه‌ریزی شهری",n:"ماده ۴۴ - طرح تفکیک ۲ قطعه",m:"۴۴",type:"fixed",amount:40000000,info:"مبلغ ۴۰ میلیون ریال.",fields:[]},
+ {g:"برنامه‌ریزی شهری",n:"ماده ۴۴ - طرح تفکیک ۳ تا ۱۰ قطعه",m:"۴۴",type:"piecesA",info:"۴۰ میلیون برای دو قطعه + ۶ میلیون برای هر قطعه مازاد بر ۲.",fields:[["pieces","تعداد قطعات","number"]]},
+ {g:"برنامه‌ریزی شهری",n:"ماده ۴۴ - طرح تفکیک بیش از ۱۰ قطعه",m:"۴۴",type:"piecesA2",info:"۴۰ میلیون + ۶ میلیون برای قطعات ۳ تا ۱۰ + ۱.۸ میلیون برای مازاد ۱۰.",fields:[["pieces","تعداد قطعات","number"]]},
+ {g:"برنامه‌ریزی شهری",n:"ماده ۴۴ - کاربری ۱ یا ۲ قطعه",m:"۴۴",type:"fixed",amount:30000000,info:"۳۰ میلیون ریال.",fields:[]},
+ {g:"برنامه‌ریزی شهری",n:"ماده ۴۴ - کاربری ۳ تا ۱۰ قطعه",m:"۴۴",type:"piecesB",info:"۳۰ میلیون + ۴.۵ میلیون برای هر قطعه مازاد بر ۲.",fields:[["pieces","تعداد قطعات","number"]]},
+ {g:"برنامه‌ریزی شهری",n:"ماده ۴۴ - کاربری بیش از ۱۰ قطعه",m:"۴۴",type:"piecesB2",info:"۳۰ میلیون + ۴.۵ میلیون برای قطعات ۳ تا ۱۰ + ۱.۸ میلیون برای مازاد ۱۰.",fields:[["pieces","تعداد قطعات","number"]]},
+ {g:"صنعت و فن",n:"ماده ۴۵ - ارزیابی رشته‌های صنعت و فن",m:"۴۵",type:"m11",info:"ارزیابی طبق ماده ۱۱.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"صنعت و فن",n:"ماده ۴۵ - مشخصات فنی/استهلاک ماشین‌آلات",m:"۴۵",type:"m11plus",plus:-60,info:"۴۰٪ دستمزد ارزیابی ارزش روز ماشین‌آلات طبق ماده ۱۱.",fields:[["value","ارزش روز ماشین‌آلات (ریال)","number"]]},
+ {g:"صنعت و فن",n:"ماده ۴۵ - نرم‌افزار کامپیوتر",m:"۴۵",type:"m11plus",plus:50,info:"ماده ۱۱ به‌اضافه ۵۰٪.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"فنون هنری",n:"ماده ۴۶ - اصالت خط/امضا/اثر انگشت غیرمالی",m:"۴۶",type:"docs",min:20000000,max:80000000,info:"هر مستند مازاد بر اول، ۲۰٪ به حداقل اضافه؛ سقف ۸۰ میلیون.",fields:[["docs","تعداد مستند","number"]]},
+ {g:"فنون هنری",n:"ماده ۴۶ - پرونده مالی اصالت خط/امضا/اثر انگشت",m:"۴۶",type:"m11cap",max:125000000,info:"طبق ماده ۱۱ با حداکثر ۱۲۵ میلیون.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"فنون هنری",n:"ماده ۴۷ - مسائل فنی عکس و فیلم",m:"۴۷",type:"range",min:20000000,max:120000000,info:"حداقل ۲۰ و حداکثر ۱۲۰ میلیون با توافق مقام ارجاع‌کننده.",fields:[["base","مبلغ تعیین‌شده (ریال)","number"]]},
+ {g:"فنون هنری",n:"ماده ۴۷ - ارزیابی فیلم و تجهیزات",m:"۴۷",type:"m11",info:"طبق ماده ۱۱.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"فنون هنری",n:"ماده ۴۷ - امور ورزشی غیرجرحی/غیر فوتی",m:"۴۷",type:"fixed",amount:15000000,info:"۱۵ میلیون ریال برای هر مورد.",fields:[]},
+ {g:"فنون هنری",n:"ماده ۴۷ - چاپ و چاپخانه",m:"۴۷",type:"range",min:20000000,max:90000000,info:"۲۰ تا ۹۰ میلیون؛ اختلافات مالی طبق ماده ۹.",fields:[["base","مبلغ تعیین‌شده (ریال)","number"]]},
+ {g:"کشاورزی و منابع طبیعی",n:"ماده ۴۸ - ارزیابی",m:"۴۸",type:"m11",info:"طبق ماده ۱۱.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"کشاورزی و منابع طبیعی",n:"ماده ۴۹ - حق آبادانی/حق ریشه/زراعت/نسق و...",m:"۴۹",type:"m11",info:"طبق ماده ۱۱.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"کشاورزی و منابع طبیعی",n:"ماده ۵۰ - نمونه‌برداری",m:"۵۰",type:"range",min:20000000,max:100000000,info:"طبق ماده ۹ با توافق.",fields:[["base","مبلغ توافقی (ریال)","number"]]},
+ {g:"کشاورزی و منابع طبیعی",n:"ماده ۵۱ - تشخیص اراضی ملی و مستثنیات",m:"۵۱",type:"area51",info:"تا ۱۰۰۰ متر ۲۰ میلیون؛ هر ۱۰۰۰ متر مازاد ۱۰٪ و بالاتر از یک هکتار ۵٪ اضافه.",fields:[["area","مساحت (مترمربع)","number"]]},
+ {g:"کشاورزی و منابع طبیعی",n:"ماده ۵۲ - افراز املاک کشاورزی",m:"۵۲",type:"m11plus",plus:20,info:"ماده ۱۱ به‌اضافه ۲۰٪؛ نقشه جداگانه در صورت نیاز.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"کشاورزی و منابع طبیعی",n:"ماده ۵۳ - تجهیزات/مواد/فرآورده‌ها و خسارت خاک",m:"۵۳",type:"m11",info:"طبق ماده ۱۱.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"خدمات اداری و عمومی",n:"ماده ۵۴ - سایر کارشناسی‌ها",m:"۵۴",type:"range",min:20000000,max:100000000,info:"حداقل ۲۰ میلیون؛ سایر موارد طبق ماده ۹. ارزیابی و خسارت طبق ماده ۱۱.",fields:[["base","مبلغ پیشنهادی (ریال)","number"]]},
+ {g:"خدمات اداری و عمومی",n:"ماده ۵۴ - ارزیابی/خسارت",m:"۵۴",type:"m11",info:"ارزیابی و تعیین خسارت طبق ماده ۱۱.",fields:[["value","ارزش موضوع (ریال)","number"]]},
+ {g:"ایمنی و حوادث",n:"ماده ۵۵ - کارشناسی",m:"۵۵",type:"range",min:20000000,max:100000000,info:"طبق ماده ۹ با پیشنهاد کارشناس و تأیید مقام ارجاع‌کننده.",fields:[["base","مبلغ پیشنهادی (ریال)","number"]]},
+ {g:"بیو و نانوتکنولوژی",n:"ماده ۵۵/گروه ۱۲ - بیو و نانو",m:"۵۵",type:"range",min:20000000,max:100000000,info:"طبق ماده ۹؛ حداقل ۲۰ میلیون.",fields:[["base","مبلغ پیشنهادی (ریال)","number"]]}
+];
+
+const groups=[...new Set(rules.map(x=>x.g))];
+const groupEl=document.getElementById('group'), ruleEl=document.getElementById('rule');
+groups.forEach(g=>groupEl.add(new Option(g,g)));
+function loadRules(){
+  ruleEl.innerHTML='';
+  rules.filter(x=>x.g===groupEl.value).forEach((r,i)=>ruleEl.add(new Option(r.n,i)));
+  renderInputs();
+}
+function renderInputs(){
+  const r=rules.filter(x=>x.g===groupEl.value)[ruleEl.value||0];
+  if(!r)return;
+  document.getElementById('ruleInfo').textContent=`مبنای تعرفه: ماده ${r.m} — ${r.info}`;
+  const box=document.getElementById('dynamicInputs'); box.innerHTML='';
+  if(r.fields.length){
+    const wrap=document.createElement('div');wrap.className='grid';
+    r.fields.forEach(f=>{
+      const d=document.createElement('div');d.innerHTML=`<label>${f[1]}</label>`;
+      if(f[2]==='select') d.innerHTML+=`<select id="f_${f[0]}"><option value="0">خیر</option><option value="1">بله</option></select>`;
+      else d.innerHTML+=`<input id="f_${f[0]}" type="number" min="0" value="0" oninput="calculate()">`;
+      wrap.appendChild(d);
+    });box.appendChild(wrap);
+  } else box.innerHTML='<div class="muted">برای این مورد ورودی عددی لازم نیست.</div>';
+}
+function clamp(v,min,max){if(min!=null)v=Math.max(v,min);if(max!=null)v=Math.min(v,max);return v}
+function m11(v){
+  let x=Number(v)||0;
+  if(x<=500000000) return 20000000;
+  let fee=20000000, prev=500000000;
+  const bands=[
+    [1000000000,0.0045],
+    [5000000000,0.004],
+    [30000000000,0.002],
+    [150000000000,0.0012],
+    [500000000000,0.0009],
+    [1000000000000,0.00031],
+    [2000000000000,0.00023],
+    [4000000000000,0.000185],
+    [Infinity,0.00015]
+  ];
+  for(const [to,rate] of bands){
+    if(x<=prev) break;
+    const portion=Math.min(x,to)-prev;
+    fee += portion*rate;
+    prev=to;
+    if(x<=to) break;
+  }
+  return Math.min(fee,1350000000);
+}
+
+function calcBase(r){
+  const get=k=>Number(document.getElementById('f_'+k)?.value)||0;
+  switch(r.type){
+    case'fixed': return r.amount;
+    case'days': return Math.max(0,get('days'))*r.rate;
+    case'range': return clamp(get('base'),r.min,r.max);
+    case'm11': return m11(get('value'));
+    case'm11plus': return Math.max(0,m11(get('value'))*(1+(r.plus||0)/100));
+    case'm11cap': return Math.min(m11(get('value')),r.max);
+    case'perSq': return clamp(get('area')*r.rate,r.min,r.max);
+    case'm13':{
+      // The source text states percentages for the rent bands but does not say
+      // "of the excess" in those lines. We therefore calculate each band
+      // percentage on the rent amount for that band, then apply the 900m cap.
+      const rent=get('rent');
+      let fee=0;
+      if(rent<=100000000) fee=20000000;
+      else if(rent<=500000000) fee=rent*0.25;
+      else if(rent<=1000000000) fee=rent*0.15;
+      else fee=rent*0.06;
+      return Math.min(fee,900000000);
+    }
+    case'm14': return Math.min(900000000,20000000*(1+get('years')*.10+get('extra')*.40));
+    case'm15':{
+      const q=get('flow');
+      let fee;
+      if(q<=50) fee=20000000;
+      else if(q<=1000) fee=20000000+(q-50)*6000;
+      else fee=20000000+950*6000+(q-1000)*3000;
+      return Math.min(fee,90000000);
+    }
+    case'area38':{
+      const a=get('area');
+      return a<=1000?20000000:20000000+Math.ceil((a-1000)/1000)*3000000;
+    }
+    case'area39a':{
+      const a=get('area');
+      let fee=a<=1000?20000000:20000000+Math.max(0,Math.min(a,100000)-1000)*1200+Math.max(0,a-100000)*800;
+      return Math.min(fee,200000000);
+    }
+    case'area39b':{
+      const a=get('area');
+      let fee=a<=1000?30000000:30000000+Math.max(0,Math.min(a,100000)-1000)*1200+Math.max(0,a-100000)*800;
+      return Math.min(fee,250000000);
+    }
+    case'area41':{
+      const a=get('area');
+      let fee=20000000;
+      if(a>1000) fee+=(Math.min(a,5000)-1000)*4000;
+      if(a>5000) fee+=(Math.min(a,50000)-5000)*2000;
+      if(a>50000) fee+=(a-50000)*1000;
+      return Math.min(fee,150000000);
+    }
+    case'area43':{
+      const a=get('area');
+      const extraHectares=Math.max(0,Math.ceil((a-10000)/10000));
+      let fee=20000000*Math.pow(1.2,extraHectares);
+      fee=Math.min(fee,60000000);
+      if(get('layout')) fee+=20000000;
+      return fee;
+    }
+    case'piecesA':{
+      const p=Math.max(0,get('pieces'));
+      return p<=2?40000000:40000000+(p-2)*6000000;
+    }
+    case'piecesA2':{
+      const p=Math.max(0,get('pieces'));
+      return p<=2?40000000:40000000+Math.max(0,Math.min(p,10)-2)*6000000+Math.max(0,p-10)*1800000;
+    }
+    case'piecesB':{
+      const p=Math.max(0,get('pieces'));
+      return p<=2?30000000:30000000+(p-2)*4500000;
+    }
+    case'piecesB2':{
+      const p=Math.max(0,get('pieces'));
+      return p<=2?30000000:30000000+Math.max(0,Math.min(p,10)-2)*4500000+Math.max(0,p-10)*1800000;
+    }
+    case'docs': return Math.min(20000000*(1+Math.max(0,get('docs')-1)*.20),80000000);
+    case'area51':{
+      const a=Math.max(0,get('area'));
+      if(a<=1000) return 20000000;
+      let fee=20000000*(1+Math.floor((a-1000)/1000)*.10);
+      if(a>10000) fee*=1.05;
+      return fee;
+    }
+    case'manual': return clamp(get('base'),r.min,r.max);
+    default: return 0;
+  }
+}
+
+function applyTeam(base, experts, type, share){
+  experts=Math.max(1,Number(experts)||1);
+  if(type==='same' && experts>1){
+    return {total:base*experts*.70, perExpert:base*.70, note:'هیأت هم‌رشته: از دستمزد هر کارشناس ۳۰٪ کسر شد.'};
+  }
+  if(type==='mixed'){
+    const s=Math.min(100,Math.max(0,Number(share)||0))/100;
+    const teamShare=base*s;
+    return {total:teamShare, perExpert:teamShare/experts, note:'هیأت چندرشته‌ای: مبلغ این رشته بر اساس سهم واردشده محاسبه شد؛ سهم واقعی هر رشته باید در ارزیابی تعیین شود.'};
+  }
+  return {total:base, perExpert:base, note:'کارشناس تک‌نفره.'};
+}
+
+function calculate(){
+  const list=rules.filter(x=>x.g===groupEl.value);
+  const r=list[ruleEl.value||0];
+  if(!r)return;
+  const base=calcBase(r);
+  const experts=Math.max(1,Number(document.getElementById('experts').value)||1);
+  const type=document.getElementById('teamType').value;
+  const share=Math.min(100,Math.max(1,Number(document.getElementById('share').value)||100));
+  const out=applyTeam(base,experts,type,share);
+  const teamLabel=type==='single'?'تک‌نفره':type==='same'?'هیأت هم‌رشته':'هیأت چندرشته‌ای';
+
+  document.getElementById('result').innerHTML=
+  `<div class="row"><span>نوع کارشناسی</span><b>${teamLabel}</b></div>
+   <div class="row"><span>تعداد کارشناسان</span><b>${experts}</b></div>
+   ${type==='mixed'?`<div class="row"><span>سهم این رشته</span><b>${share}٪</b></div>`:''}
+   <div class="row"><span>ماده مبنا</span><b>ماده ${r.m}</b></div>
+   <div class="row"><span>مبلغ پایه این موضوع</span><b>${Math.round(base).toLocaleString('fa-IR')} ریال</b></div>
+   <div class="row"><span>مبلغ نهایی محاسبه‌شده</span><b>${Math.round(out.total).toLocaleString('fa-IR')} ریال</b></div>
+   <div class="money">${Math.round(out.total).toLocaleString('fa-IR')} ریال</div>
+   <div>${out.note}</div>
+   <div class="muted" style="margin-top:10px">${r.info}</div>
+   <div class="warning">این نتیجه فقط بر اساس متن تعرفه واردشده در برنامه است. هزینه‌های جداگانه مانند آزمایش، نقشه‌برداری، تجهیزات و ایاب‌وذهاب در صورت لزوم باید جداگانه اضافه شوند.</div>`;
+}
+
+function showPage(p){
+ document.getElementById('calcPage').classList.toggle('hidden',p!=='calc');
+ document.getElementById('casesPage').classList.toggle('hidden',p!=='cases');
+ document.getElementById('casePage').classList.toggle('hidden',p!=='case');
+ document.getElementById('navCalc').classList.toggle('active',p==='calc');
+ document.getElementById('navCases').classList.toggle('active',p==='cases');
+ if(p==='cases')renderCases();
+}
+let cases=JSON.parse(localStorage.getItem('expert_cases')||'[]');
+function newCase(){
+ document.getElementById('caseTitle').textContent='پرونده جدید';
+ ['cnum','ctopic','cbranch','cdeadline'].forEach(x=>document.getElementById(x).value='');
+ showPage('case');
+}
+function saveCase(){
+ const c={num:cnum.value,topic:ctopic.value,branch:cbranch.value,deadline:cdeadline.value};
+ cases.push(c);localStorage.setItem('expert_cases',JSON.stringify(cases));showPage('cases');
+}
+function renderCases(){
+ const box=document.getElementById('casesList');
+ box.innerHTML=cases.length?cases.map((c,i)=>`<div class="card case" onclick="openCase(${i})"><b>📁 ${c.num||'بدون شماره'}</b><div>${c.topic||'بدون موضوع'}</div><div class="muted">${c.branch||''} ${c.deadline?' | مهلت: '+c.deadline:''}</div></div>`).join(''):'<div class="card muted">هنوز پرونده‌ای ثبت نشده است.</div>';
+}
+function openCase(i){
+ const c=cases[i];caseTitle.textContent='پرونده '+(c.num||'');cnum.value=c.num;ctopic.value=c.topic;cbranch.value=c.branch;cdeadline.value=c.deadline;showPage('case');
+}
+loadRules();renderInputs();calculate();
+</script>
+</body>
+</html>
